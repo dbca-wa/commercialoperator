@@ -36,6 +36,7 @@ stages:
       inputs:
         command: login
         containerRegistry: DockerGitHub
+        
     # 3. FIXED: Build Main Image using native Bash to force arguments parsing
     - bash: |
         export DOCKER_BUILDKIT=1
@@ -44,7 +45,7 @@ stages:
           --build-arg IMAGE_NAME="$(imageName)" \
           -t $(imageName):latest \
           -f $(Build.SourcesDirectory)/Dockerfile .
-      displayName: 'Docker Build Main Image'     
+      displayName: 'Docker Build Main Image'
 
     # 4. Push Main Image tags
     - bash: |
