@@ -818,7 +818,18 @@ class Approval(RevisionedMixin):
 
     @transaction.atomic
     def approval_surrender(self, request, details):
-        if not retrieve_organisation_delegate_ids(self.org_applicant_id).filter(user_id=request.user.id) and request.user not in self.allowed_assessors:
+        if self.org_applicant_id:
+            has_delegate_access = retrieve_organisation_delegate_ids(
+                self.org_applicant_id
+            ).filter(user_id=request.user.id).exists()
+        else:
+            # Individual applicant
+            has_delegate_access = (
+                request.user.id == getattr(self, "proxy_applicant_id", None)
+                or request.user.id == getattr(self, "submitter_id", None)
+            )
+
+        if not has_delegate_access and request.user not in self.allowed_assessors:
             raise ValidationError(
                 "You do not have access to surrender this approval"
             )
