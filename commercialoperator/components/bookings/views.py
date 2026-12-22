@@ -899,20 +899,18 @@ class ApplicationFeeSuccessView(TemplateView):
             invoice_ref = fee_inv.invoice_reference
 
         user = request.user
-        try:
-            try:
-                user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
-            except:
-                user_orgs = []
-            if not (
-                is_internal(self.request)
-                or proposal.org_applicant in user_orgs
-                or proposal.submitter == user
-                or self.valid_token_payment_session(request, invoice_ref)
-            ):
-                raise PermissionDenied
-        except:
-            raise
+        user_orgs = (
+            [org.id for org in user.commercialoperator_organisations.all()]
+            if user.is_authenticated
+            else []
+        )
+        if not (
+            is_internal(self.request)
+            or (proposal.org_applicant_id is not None and proposal.org_applicant_id in user_orgs)
+            or proposal.submitter == user
+            or self.valid_token_payment_session(request, invoice_ref)
+        ):
+            raise PermissionDenied
 
         applicant = proposal.applicant_obj
         try:
@@ -934,7 +932,17 @@ class ApplicationFeeSuccessView(TemplateView):
         except:
             inv = None
 
-        context = {"proposal": proposal, "submitter": submitter, "fee_invoice": inv}
+        can_view_invoice = bool(
+            user.is_authenticated
+            and proposal.org_applicant_id
+            and is_in_organisation_contacts(request, proposal.org_applicant)
+        )
+        context = {
+            "proposal": proposal,
+            "submitter": submitter,
+            "fee_invoice": inv,
+            "can_view_invoice": can_view_invoice,
+        }
         return render(request, self.template_name, context)
 
 

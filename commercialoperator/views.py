@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect
 from django.views.generic import DetailView
 from django.views.generic.base import TemplateView
 from django.contrib.auth.mixins import UserPassesTestMixin, LoginRequiredMixin
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 
 from commercialoperator.helpers import is_internal, is_commercialoperator_admin
 from commercialoperator.forms import *
@@ -335,27 +335,31 @@ def getPrivateFile(request):
         file_name_path =  request.path
         #norm path will convert any traversal or repeat / in to its normalised form
         full_file_path= os.path.normpath(settings.BASE_DIR+file_name_path) 
-        #we then ensure the normalised path is within the BASE_DIR (and the file exists)
-        if full_file_path.startswith(settings.BASE_DIR) and os.path.isfile(full_file_path):
-            extension = os.path.splitext(file_name_path)[1].lower().lstrip(".")
-            the_file = open(full_file_path, 'rb')
-            the_data = the_file.read()
-            the_file.close()
-            if extension in ('msg', 'eml'):
-                response = HttpResponse(
-                    the_data,
-                    content_type="application/vnd.ms-outlook",
-                )
-                response['Content-Disposition'] = (
-                    f'attachment; filename="{os.path.basename(full_file_path)}"'
-                )
-                response['X-Content-Type-Options'] = 'nosniff'
-                return response
+        #we then ensure the normalised path is within the BASE_DIR
+        if not full_file_path.startswith(settings.BASE_DIR):
+            return HttpResponse(status=403)
+        if not os.path.isfile(full_file_path):
+            raise Http404("Document not found")
 
-            try:
-                return HttpResponse(the_data, content_type=mimetypes.types_map['.'+str(extension.lower())])
-            except:
-                return HttpResponse(status=500)
+        extension = os.path.splitext(file_name_path)[1].lower().lstrip(".")
+        the_file = open(full_file_path, 'rb')
+        the_data = the_file.read()
+        the_file.close()
+        if extension in ('msg', 'eml'):
+            response = HttpResponse(
+                the_data,
+                content_type="application/vnd.ms-outlook",
+            )
+            response['Content-Disposition'] = (
+                f'attachment; filename="{os.path.basename(full_file_path)}"'
+            )
+            response['X-Content-Type-Options'] = 'nosniff'
+            return response
+
+        try:
+            return HttpResponse(the_data, content_type=mimetypes.types_map['.'+str(extension.lower())])
+        except:
+            return HttpResponse(status=500)
        
     return HttpResponse(status=403)
 
