@@ -2256,7 +2256,7 @@ class ProposalViewSet(viewsets.GenericViewSet, mixins.RetrieveModelMixin):
             submitter = request.user.id 
             #if the user is internal and NOT a member of the organisation, override submitter with an org admin (prioritising an org admin with a matching email to the org email address)
             user_orgs = retrieve_delegate_organisation_ids(request.user)
-            if is_internal(request) and not org_applicant in user_orgs:
+            if is_internal(request) and not int(org_applicant) in user_orgs:
                 org_admins = OrganisationContact.objects.filter(organisation_id=org_applicant,is_admin=True)
                 organisation = Organisation.objects.get(id=org_applicant)
                 #if the organisation has an email and the email belongs to an organisation admin, prioritise that, otherwise pick first on the list
@@ -2265,7 +2265,7 @@ class ProposalViewSet(viewsets.GenericViewSet, mixins.RetrieveModelMixin):
                     submitter = EmailUser.objects.get(email=organisation_email).id
                 else:
                     submitter = EmailUser.objects.get(email=org_admins.first().email).id
-            elif not org_applicant in user_orgs:
+            elif not int(org_applicant) in user_orgs:
                 raise serializers.ValidationError("user not authorised to submit an application on organisation's behalf")
 
             application_name = ApplicationType.objects.get(id=application_type).name
