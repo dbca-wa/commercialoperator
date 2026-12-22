@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
-import svgLoader from 'vite-svg-loader';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 const applicationNameShort = 'commercialoperator';
@@ -28,9 +27,6 @@ export default defineConfig({
     },
     plugins: [
         vue(),
-        svgLoader({
-            defaultImport: 'url',
-        }),
         viteStaticCopy({
             targets: [
                 {
