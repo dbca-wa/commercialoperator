@@ -1,39 +1,42 @@
-from django.db import IntegrityError, models, transaction
+import logging
+
 from django.contrib.sites.models import Site
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-
-from rest_framework import status
-
+from django.db import IntegrityError, models, transaction
+from django.db.models import JSONField
 from ledger_api_client.ledger_models import EmailUserRO as EmailUser
 from ledger_api_client.utils import (
+    create_organisation,
     get_organisation,
     get_search_organisation,
-    create_organisation,
 )
+from rest_framework import status
+
+from commercialoperator.components.main.mixins import SanitiseFileMixin, SanitiseMixin
 from commercialoperator.components.main.models import (
-    UserAction,
     CommunicationsLogEntry,
     Document,
-)
-from commercialoperator.components.organisations.utils import (
-    random_generator,
-    can_admin_org,
-    has_atleast_one_admin,
+    UserAction,
 )
 from commercialoperator.components.organisations.emails import (
-    send_organisation_request_accept_email_notification,
-    send_organisation_request_decline_email_notification,
-    send_organisation_link_email_notification,
-    send_organisation_unlink_email_notification,
     send_org_access_group_request_accept_email_notification,
     send_organisation_contact_adminuser_email_notification,
-    send_organisation_contact_user_email_notification,
-    send_organisation_contact_suspend_email_notification,
-    send_organisation_reinstate_email_notification,
     send_organisation_contact_decline_email_notification,
+    send_organisation_contact_suspend_email_notification,
+    send_organisation_contact_user_email_notification,
+    send_organisation_link_email_notification,
+    send_organisation_reinstate_email_notification,
+    send_organisation_request_accept_email_notification,
+    send_organisation_request_decline_email_notification,
     send_organisation_request_email_notification,
     send_organisation_request_link_email_notification,
+    send_organisation_unlink_email_notification,
+)
+from commercialoperator.components.organisations.utils import (
+    can_admin_org,
+    has_atleast_one_admin,
+    random_generator,
 )
 from commercialoperator.components.segregation.decorators import basic_exception_handler
 from commercialoperator.components.segregation.mixins import MembersPropertiesMixin
@@ -42,15 +45,11 @@ from commercialoperator.components.segregation.utils import (
     retrieve_email_user,
     retrieve_organisation_delegate_ids,
 )
-from commercialoperator.components.main.mixins import SanitiseFileMixin, SanitiseMixin
-
-from django.db.models import JSONField
-
-import logging
 
 logger = logging.getLogger(__name__)
 
 from commercialoperator.components.main.models import private_storage
+
 
 class Organisation(SanitiseMixin):
     organisation_id = models.IntegerField(
@@ -103,8 +102,8 @@ class Organisation(SanitiseMixin):
         default=0,
     )
 
-    #Property Caches to store Org Name and ABN without having to constantly query ledger - update on save or via management command - use for filtering
-    #NOTE: this is a temporary solution for until we are able to fully migrate ledger organisation tables
+    # Property Caches to store Org Name and ABN without having to constantly query ledger - update on save or via management command - use for filtering
+    # NOTE: this is a temporary solution for until we are able to fully migrate ledger organisation tables
     property_cache = JSONField(null=True, blank=True, default=dict)
 
     class Meta:
@@ -132,19 +131,21 @@ class Organisation(SanitiseMixin):
 
     def update_property_cache(self, save=True):
 
-        #Update Cache
-        self.property_cache['name'] = self.name
-        self.property_cache['abn'] = self.abn
+        # Update Cache
+        self.property_cache["name"] = self.name
+        self.property_cache["abn"] = self.abn
 
         if save is True:
             self.save()
-        
+
         return self.property_cache
 
     def save(self, *args, **kwargs):
         if self.pk:
-            self.update_property_cache(False) #NOTE: very important that this is False to prevent an infinite save loop
-        super(Organisation, self).save(*args, **kwargs)
+            self.update_property_cache(
+                False
+            )  # NOTE: very important that this is False to prevent an infinite save loop
+        super().save(*args, **kwargs)
 
     @classmethod
     def organisations_user_can_admin(cls, user_id):
@@ -243,7 +244,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_CONTACT_ADDED.format(
-                "{} {}({})".format(user.first_name, user.last_name, user.email)
+                f"{user.first_name} {user.last_name}({user.email})"
             ),
             request.user,
         )
@@ -252,7 +253,9 @@ class Organisation(SanitiseMixin):
     def update_organisation(self, request):
         # log organisation details updated (eg ../internal/organisations/access/2) - incorrect - this is for OrganisationRequesti not Organisation
         # should be ../internal/organisations/1
-        self.log_user_action(OrganisationAction.ACTION_UPDATE_ORGANISATION, request.user)
+        self.log_user_action(
+            OrganisationAction.ACTION_UPDATE_ORGANISATION, request.user
+        )
 
     def update_address(self, request):
         self.log_user_action(OrganisationAction.ACTION_UPDATE_ADDRESS, request.user)
@@ -262,9 +265,7 @@ class Organisation(SanitiseMixin):
             contact = self.contact.last()
             self.log_user_action(
                 OrganisationAction.ACTION_UPDATE_CONTACTS.format(
-                    "{} {}({})".format(
-                        contact.first_name, contact.last_name, contact.email
-                    )
+                    f"{contact.first_name} {contact.last_name}({contact.email})"
                 ),
                 request.user,
             )
@@ -341,11 +342,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_LINK.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -367,7 +364,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_CONTACT_DECLINED.format(
-                "{} {}({})".format(user.first_name, user.last_name, user.email)
+                f"{user.first_name} {user.last_name}({user.email})"
             ),
             request.user,
         )
@@ -379,9 +376,7 @@ class Organisation(SanitiseMixin):
     def link_user(self, user, request, admin_flag):
         try:
             UserDelegation.objects.get(organisation=self, user=user)
-            raise ValidationError(
-                "This user has already been linked to {}".format(str(self))
-            )
+            raise ValidationError(f"This user has already been linked to {self!s}")
         except UserDelegation.DoesNotExist:
             delegate = UserDelegation.objects.create(organisation=self, user=user)
         if self.first_five_admin:
@@ -414,11 +409,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_LINK.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -429,9 +420,7 @@ class Organisation(SanitiseMixin):
     def accept_declined_user(self, user, request):
         try:
             UserDelegation.objects.get(organisation=self, user=user)
-            raise ValidationError(
-                "This user has already been linked to {}".format(str(self))
-            )
+            raise ValidationError(f"This user has already been linked to {self!s}")
         except UserDelegation.DoesNotExist:
             delegate = UserDelegation.objects.create(organisation=self, user=user)
         # if self.first_five_admin:
@@ -456,11 +445,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_LINK.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -485,11 +470,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_MAKE_CONTACT_REINSTATE.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -503,9 +484,7 @@ class Organisation(SanitiseMixin):
         try:
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
-            raise ValidationError(
-                "This user is not a member of {}".format(str(self))
-            )
+            raise ValidationError(f"This user is not a member of {self!s}")
         # delete contact person
         try:
             org_contact = OrganisationContact.objects.get(
@@ -540,11 +519,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_UNLINK.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -556,9 +531,7 @@ class Organisation(SanitiseMixin):
         try:
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
-            raise ValidationError(
-                "This user is not a member of {}".format(str(self))
-            )
+            raise ValidationError(f"This user is not a member of {self!s}")
         # delete contact person
         try:
             org_contact = OrganisationContact.objects.get(
@@ -572,11 +545,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_MAKE_CONTACT_ADMIN.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -590,9 +559,7 @@ class Organisation(SanitiseMixin):
         try:
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
-            raise ValidationError(
-                "This user is not a member of {}".format(str(self))
-            )
+            raise ValidationError(f"This user is not a member of {self!s}")
         # delete contact person
         try:
             org_contact = OrganisationContact.objects.get(
@@ -624,11 +591,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_MAKE_CONTACT_USER.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -642,9 +605,7 @@ class Organisation(SanitiseMixin):
         try:
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
-            raise ValidationError(
-                "This user is not a member of {}".format(str(self))
-            )
+            raise ValidationError(f"This user is not a member of {self!s}")
         # delete contact person
         try:
             org_contact = OrganisationContact.objects.get(
@@ -657,11 +618,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_MAKE_CONTACT_SUSPEND.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -675,9 +632,7 @@ class Organisation(SanitiseMixin):
         try:
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
-            raise ValidationError(
-                "This user is not a member of {}".format(str(self))
-            )
+            raise ValidationError(f"This user is not a member of {self!s}")
         # delete contact person
         try:
             org_contact = OrganisationContact.objects.get(
@@ -690,11 +645,7 @@ class Organisation(SanitiseMixin):
         # log linking
         self.log_user_action(
             OrganisationAction.ACTION_MAKE_CONTACT_REINSTATE.format(
-                "{} {}({})".format(
-                    delegate.user.first_name,
-                    delegate.user.last_name,
-                    delegate.user.email,
-                )
+                f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
             ),
             request.user,
         )
@@ -714,7 +665,9 @@ class Organisation(SanitiseMixin):
     def trading_name(self):
         organisation_response = get_organisation(self.organisation_id)
         if organisation_response.get("status", None) == status.HTTP_200_OK:
-            return organisation_response.get("data", {}).get("organisation_trading_name", "")
+            return organisation_response.get("data", {}).get(
+                "organisation_trading_name", ""
+            )
         return None
 
     @property
@@ -800,7 +753,7 @@ class OrganisationContact(SanitiseMixin):
         (
             "contact_form",
             "ContactForm",
-        ), 
+        ),
     )
     USER_ROLE_CHOICES = (
         ("organisation_admin", "Organisation Admin"),
@@ -840,7 +793,7 @@ class OrganisationContact(SanitiseMixin):
         unique_together = (("organisation", "email"),)
 
     def __str__(self):
-        return "{} {}".format(self.first_name, self.last_name)
+        return f"{self.first_name} {self.last_name}"
 
     @property
     def can_edit(self):
@@ -946,9 +899,7 @@ class OrganisationAction(UserAction):
 
 
 def update_organisation_comms_log_filename(instance, filename):
-    return "organisations/{}/communications/{}/{}".format(
-        instance.log_entry.organisation.id, instance.id, filename
-    )
+    return f"organisations/{instance.log_entry.organisation.id}/communications/{instance.id}/{filename}"
 
 
 class OrganisationLogDocument(Document):
@@ -956,7 +907,9 @@ class OrganisationLogDocument(Document):
         "OrganisationLogEntry", related_name="documents", on_delete=models.CASCADE
     )
     _file = models.FileField(
-        upload_to=update_organisation_comms_log_filename, max_length=512, storage=private_storage
+        upload_to=update_organisation_comms_log_filename,
+        max_length=512,
+        storage=private_storage,
     )
 
     class Meta:
@@ -972,14 +925,13 @@ class OrganisationLogEntry(CommunicationsLogEntry):
         # save the request id if the reference not provided
         if not self.reference:
             self.reference = self.organisation.id
-        super(OrganisationLogEntry, self).save(**kwargs)
+        super().save(**kwargs)
 
     class Meta:
         app_label = "commercialoperator"
 
 
 class OrganisationRequest(SanitiseFileMixin):
-
     STATUS_CHOICES = (
         ("with_assessor", "With Assessor"),
         ("approved", "Approved"),
@@ -1001,7 +953,7 @@ class OrganisationRequest(SanitiseFileMixin):
         max_length=512,
         null=True,
         blank=True,
-        storage=private_storage
+        storage=private_storage,
     )
     status = models.CharField(
         max_length=100, choices=STATUS_CHOICES, default="with_assessor"
@@ -1066,9 +1018,7 @@ class OrganisationRequest(SanitiseFileMixin):
 
         ledger_org_response = get_organisation(ledger_org["organisation_id"])
         if ledger_org_response.get("status") != status.HTTP_200_OK:
-            raise ValidationError(
-                "Unable to confirm organisation. Please retry."
-            )
+            raise ValidationError("Unable to confirm organisation. Please retry.")
 
         # Create Organisation in commercialoperator
         org, created = Organisation.objects.get_or_create(
@@ -1094,11 +1044,7 @@ class OrganisationRequest(SanitiseFileMixin):
         if delegate_created:
             org.log_user_action(
                 OrganisationAction.ACTION_LINK.format(
-                    "{} {}({})".format(
-                        delegate.user.first_name,
-                        delegate.user.last_name,
-                        delegate.user.email,
-                    )
+                    f"{delegate.user.first_name} {delegate.user.last_name}({delegate.user.email})"
                 ),
                 request.user,
             )
@@ -1160,7 +1106,9 @@ class OrganisationRequest(SanitiseFileMixin):
     def unassign(self, request):
         self.assigned_officer = None
         self.save()
-        self.log_user_action(OrganisationRequestUserAction.ACTION_UNASSIGN, request.user)
+        self.log_user_action(
+            OrganisationRequestUserAction.ACTION_UNASSIGN, request.user
+        )
 
     @transaction.atomic
     def decline(self, reason, request):
@@ -1233,9 +1181,7 @@ class OrganisationRequestDeclinedDetails(SanitiseMixin):
 
 
 def update_organisation_request_comms_log_filename(instance, filename):
-    return "organisation_requests/{}/communications/{}/{}".format(
-        instance.log_entry.request.id, instance.id, filename
-    )
+    return f"organisation_requests/{instance.log_entry.request.id}/communications/{instance.id}/{filename}"
 
 
 class OrganisationRequestLogDocument(Document):
@@ -1245,7 +1191,9 @@ class OrganisationRequestLogDocument(Document):
         on_delete=models.CASCADE,
     )
     _file = models.FileField(
-        upload_to=update_organisation_request_comms_log_filename, max_length=512, storage=private_storage
+        upload_to=update_organisation_request_comms_log_filename,
+        max_length=512,
+        storage=private_storage,
     )
 
     class Meta:
@@ -1261,7 +1209,7 @@ class OrganisationRequestLogEntry(CommunicationsLogEntry):
         # save the request id if the reference not provided
         if not self.reference:
             self.reference = self.request.id
-        super(OrganisationRequestLogEntry, self).save(**kwargs)
+        super().save(**kwargs)
 
     class Meta:
         app_label = "commercialoperator"
