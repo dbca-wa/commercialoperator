@@ -321,7 +321,6 @@ class Approval(RevisionedMixin):
     @property
     def applicant_id(self):
         if self.org_applicant:
-            # return self.org_applicant.organisation.id
             return self.org_applicant.id
         elif self.proxy_applicant:
             return self.proxy_applicant.id
