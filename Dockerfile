@@ -1,7 +1,7 @@
 # Prepare the base environment.
 ARG IMAGE_TAG
 ARG IMAGE_NAME
-FROM ghcr.io/dbca-wa/docker-apps-dev:ubuntu_2604_base_python_node AS builder_base_cols
+FROM ghcr.io/dbca-wa/docker-apps-dev:ubuntu_2604_base_python_node26 AS builder_base_cols
 ARG IMAGE_TAG
 ARG IMAGE_NAME
 RUN echo "Building version: $IMAGE_TAG for $IMAGE_NAME"
@@ -22,7 +22,7 @@ ENV SITE_PREFIX='cols'
 ENV SITE_DOMAIN='dbca.wa.gov.au'
 ENV OSCAR_SHOP_NAME='Parks & Wildlife'
 ENV BPAY_ALLOWED=False
-ENV NODE_MAJOR=24
+ENV NODE_MAJOR=26
 
 RUN gdalinfo --version
 RUN apt-get clean
