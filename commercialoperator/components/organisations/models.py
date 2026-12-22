@@ -380,7 +380,7 @@ class Organisation(SanitiseMixin):
         try:
             UserDelegation.objects.get(organisation=self, user=user)
             raise ValidationError(
-                "This user has already been linked to {}".format(str(self.organisation))
+                "This user has already been linked to {}".format(str(self))
             )
         except UserDelegation.DoesNotExist:
             delegate = UserDelegation.objects.create(organisation=self, user=user)
@@ -430,7 +430,7 @@ class Organisation(SanitiseMixin):
         try:
             UserDelegation.objects.get(organisation=self, user=user)
             raise ValidationError(
-                "This user has already been linked to {}".format(str(self.organisation))
+                "This user has already been linked to {}".format(str(self))
             )
         except UserDelegation.DoesNotExist:
             delegate = UserDelegation.objects.create(organisation=self, user=user)
@@ -504,7 +504,7 @@ class Organisation(SanitiseMixin):
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
             raise ValidationError(
-                "This user is not a member of {}".format(str(self.organisation))
+                "This user is not a member of {}".format(str(self))
             )
         # delete contact person
         try:
@@ -557,7 +557,7 @@ class Organisation(SanitiseMixin):
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
             raise ValidationError(
-                "This user is not a member of {}".format(str(self.organisation))
+                "This user is not a member of {}".format(str(self))
             )
         # delete contact person
         try:
@@ -591,7 +591,7 @@ class Organisation(SanitiseMixin):
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
             raise ValidationError(
-                "This user is not a member of {}".format(str(self.organisation))
+                "This user is not a member of {}".format(str(self))
             )
         # delete contact person
         try:
@@ -643,7 +643,7 @@ class Organisation(SanitiseMixin):
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
             raise ValidationError(
-                "This user is not a member of {}".format(str(self.organisation))
+                "This user is not a member of {}".format(str(self))
             )
         # delete contact person
         try:
@@ -676,7 +676,7 @@ class Organisation(SanitiseMixin):
             delegate = UserDelegation.objects.get(organisation=self, user=user)
         except UserDelegation.DoesNotExist:
             raise ValidationError(
-                "This user is not a member of {}".format(str(self.organisation))
+                "This user is not a member of {}".format(str(self))
             )
         # delete contact person
         try:
