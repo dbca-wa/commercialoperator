@@ -206,7 +206,6 @@ logger = logging.getLogger(__name__)
 
 
 def is_payment_admin(user):
-    print("is_payment_admin")
     if user.is_superuser:
         return True
     group = Group.objects.filter(name=settings.PAYMENT_OFFICERS_GROUP)
