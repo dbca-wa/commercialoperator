@@ -818,24 +818,16 @@ class Approval(RevisionedMixin):
 
     @transaction.atomic
     def approval_surrender(self, request, details):
-        org_applicant_id = self.org_applicant_id
-        # org_applicant_id = 1 # An existing organisation
-
-        # The id (pk) of the Organisation in cols.organisations
-        organisation_pk = (
-            Organisation.objects.filter(organisation_id=org_applicant_id)
-            .values_list("pk", flat=True)
-            .first()
-        )
-
-        if not retrieve_organisation_delegate_ids(organisation_pk).filter(user_id=request.user.id) and request.user not in self.allowed_assessors:
+        if not retrieve_organisation_delegate_ids(self.org_applicant_id).filter(user_id=request.user.id) and request.user not in self.allowed_assessors:
             raise ValidationError(
                 "You do not have access to surrender this approval"
             )
+        
         if not self.can_reissue and self.can_action:
             raise ValidationError(
                 "You cannot surrender approval if it is not current or suspended"
             )
+        
         self.surrender_details = {
             "surrender_date": details.get("surrender_date").strftime("%d/%m/%Y"),
             "details": details.get("surrender_details"),
