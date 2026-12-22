@@ -14,60 +14,54 @@
                             ><strong>{{ errorString }}</strong></alert
                         >
                         <div class="col-sm-12">
-                            <div class="form-group">
-                                <div class="row">
-                                    <div class="col-sm-3">
-                                        <label
-                                            class="control-label pull-left"
-                                            for="Name"
-                                            >Surrender Date</label
-                                        >
-                                    </div>
-                                    <div class="col-sm-9">
-                                        <div
-                                            ref="surrender_date"
-                                            class="input-group date"
-                                            style="width: 70%"
-                                        >
-                                            <input
-                                                v-model="
-                                                    approval.surrender_date
-                                                "
-                                                type="date"
-                                                class="form-control"
-                                                name="surrender_date"
-                                                max="2999-12-31"
-                                                placeholder="DD/MM/YYYY"
-                                                required
-                                            />
-                                            <div class="invalid-feedback">
-                                                Please enter a valid date
-                                            </div>
+                            <div class="row mb-3">
+                                <div class="col-sm-3">
+                                    <label
+                                        class="control-label pull-left"
+                                        for="Name"
+                                        >Surrender Date</label
+                                    >
+                                </div>
+                                <div class="col-sm-9">
+                                    <div
+                                        ref="surrender_date"
+                                        class="input-group date"
+                                        style="width: 70%"
+                                    >
+                                        <input
+                                            v-model="approval.surrender_date"
+                                            type="date"
+                                            class="form-control"
+                                            name="surrender_date"
+                                            max="2999-12-31"
+                                            placeholder="DD/MM/YYYY"
+                                            required
+                                        />
+                                        <div class="invalid-feedback">
+                                            Please enter a valid date
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="form-group">
-                                <div class="row">
-                                    <div class="col-sm-3">
-                                        <label
-                                            class="control-label pull-left"
-                                            for="Name"
-                                            >Surrender Details</label
-                                        >
-                                    </div>
-                                    <div class="col-sm-9">
-                                        <textarea
-                                            v-model="approval.surrender_details"
-                                            name="surrender_details"
-                                            class="form-control"
-                                            style="width: 70%"
-                                            required
-                                        ></textarea>
-                                        <div class="invalid-feedback">
-                                            Please provide surrender details
-                                        </div>
+                            <div class="row">
+                                <div class="col-sm-3">
+                                    <label
+                                        class="control-label pull-left"
+                                        for="Name"
+                                        >Surrender Details</label
+                                    >
+                                </div>
+                                <div class="col-sm-9">
+                                    <textarea
+                                        v-model="approval.surrender_details"
+                                        name="surrender_details"
+                                        class="form-control"
+                                        style="width: 70%"
+                                        required
+                                    ></textarea>
+                                    <div class="invalid-feedback">
+                                        Please provide surrender details
                                     </div>
                                 </div>
                             </div>
