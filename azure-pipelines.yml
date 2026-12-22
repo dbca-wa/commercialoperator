@@ -52,7 +52,12 @@ stages:
         docker push $(imageName):latest_seg
       displayName: 'Push Main Image'
 
-    # 5. FIXED: Build Dev Image using native Bash
+    # 5. Purge images
+    - script: |
+        docker system prune -af
+      displayName: 'Cleanup Docker space'   
+    
+    # 6. FIXED: Build Dev Image using native Bash
     - bash: |
         export DOCKER_BUILDKIT=1
         docker build \
@@ -63,18 +68,18 @@ stages:
           -f $(Build.SourcesDirectory)/dockerdev/Dockerfile .
       displayName: 'Docker Build Dev Image'
 
-    # 6. Push Dev Image tags
+    # 7. Push Dev Image tags
     - bash: |
         docker push $(devImageName):commercialoperator_seg_dev_latest
         docker push $(devImageName):commercialoperator_seg_dev_$(tagDate)-$(shortSha)
       displayName: 'Push Dev Image'
    
-    # 7. Purge images
+    # 8. Purge images
     - script: |
         docker system prune -af
       displayName: 'Cleanup Docker space'   
 
-    # 8. Build Prod Image using native 
+    # 9. Build Prod Image using native 
     - bash: |
         export DOCKER_BUILDKIT=1
         docker build \
@@ -84,12 +89,12 @@ stages:
           -f $(Build.SourcesDirectory)/dockerprod/Dockerfile .
       displayName: 'Docker Prod Image'   
 
-    # 9. Push Main Image tags
+    # 10. Push Main Image tags
     - bash: |        
         docker push $(imageName):$(tagDate)-$(shortSha)
       displayName: 'Push Main Image'
     
-    # 10. Purge images
+    # 11. Purge images
     - script: |
         docker system prune -af
       displayName: 'Cleanup Docker space'   
