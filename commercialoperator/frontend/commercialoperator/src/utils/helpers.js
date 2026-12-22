@@ -270,11 +270,13 @@ export default {
                 omission: ellipsis,
                 separator: ' ',
             }),
-            result = '<span>' + truncated + '</span>',
+            result = '<span>' + truncated + '</span>';
+
+        if (_.endsWith(truncated, ellipsis)) {
             // prettier-ignore
-            popTemplate = _.template(
+            const popover =
                 '<a href="#" tabindex="0" ' +
-                    `data-bs-title="${title} ` +
+                    `data-bs-title="${_.escape(title)} ` +
                     '" ' +
                     'data-bs-template=\'' +
                         '<div class="popover" role="tooltip">' +
@@ -293,20 +295,12 @@ export default {
                         '</div>\' ' +
                     'role="button" ' +
                     'data-bs-toggle="popover" ' +
-                    `data-bs-trigger="${trigger}" ` +
+                    `data-bs-trigger="${_.escape(trigger)}" ` +
                     'data-bs-placement="top" ' +
                     'data-bs-html="true" ' +
-                    // Replace double quotation marks with HTML entities
-                    `data-bs-content="<%= text.replace(/"/g, '&quot;') %>" ` +
-                `><b>${ellipsis}</b></a>`
-            );
-
-        if (_.endsWith(truncated, ellipsis)) {
-            result =
-                `${truncated.slice(0, -ellipsis.length)}` +
-                popTemplate({
-                    text: value,
-                });
+                    `data-bs-content="${_.escape(value)}" ` +
+                `><b>${ellipsis}</b></a>`;
+            result = `${truncated.slice(0, -ellipsis.length)}${popover}`;
         }
 
         return result;
