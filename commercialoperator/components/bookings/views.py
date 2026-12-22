@@ -476,7 +476,7 @@ class MakePaymentView(TemplateView):
             user_org_ids = [org.id for org in user.commercialoperator_organisations.all()]
             if not (
                 is_internal(self.request)
-                or proposal..org_applicant_id in user_org_ids
+                or proposal.org_applicant_id in user_org_ids
                 or proposal.submitter == user
             ):
                 raise PermissionDenied
