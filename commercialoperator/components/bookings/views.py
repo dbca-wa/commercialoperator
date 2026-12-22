@@ -179,10 +179,10 @@ class ComplianceFeeView(TemplateView):
 
         user = request.user
         try:
-            user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
+            user_org_ids = [org.id for org in user.commercialoperator_organisations.all()]
             if not (
                 is_internal(self.request)
-                or compliance.proposal.org_applicant in user_orgs
+                or compliance.proposal.org_applicant_id in user_org_ids
                 or compliance.proposal.submitter == user
             ):
                 raise PermissionDenied
@@ -260,10 +260,10 @@ class FilmingFeeView(TemplateView):
 
         user = request.user
         try:
-            user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
+            user_org_ids = [org.id for org in user.commercialoperator_organisations.all()]
             if not (
                 is_internal(self.request)
-                or proposal.org_applicant in user_orgs
+                or proposal.org_applicant_id in user_org_ids
                 or proposal.submitter == user
             ):
                 raise PermissionDenied
@@ -319,10 +319,10 @@ class DeferredInvoicingPreviewView(TemplateView):
 
         user = request.user
         try:
-            user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
+            user_org_ids = [org.id for org in user.commercialoperator_organisations.all()]
             if not (
                 is_internal(self.request)
-                or proposal.org_applicant in user_orgs
+                or proposal.org_applicant_id in user_org_ids
                 or proposal.submitter == user
             ):
                 raise PermissionDenied
@@ -377,10 +377,10 @@ class DeferredInvoicingView(TemplateView):
 
         user = request.user
         try:
-            user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
+            user_org_ids = [org.id for org in user.commercialoperator_organisations.all()]
             if not (
                 is_internal(self.request)
-                or proposal.org_applicant in user_orgs
+                or proposal..org_applicant_id in user_org_ids
                 or proposal.submitter == user
             ):
                 raise PermissionDenied
@@ -473,10 +473,10 @@ class MakePaymentView(TemplateView):
 
         user = request.user
         try:
-            user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
+            user_org_ids = [org.id for org in user.commercialoperator_organisations.all()]
             if not (
                 is_internal(self.request)
-                or proposal.org_applicant in user_orgs
+                or proposal..org_applicant_id in user_org_ids
                 or proposal.submitter == user
             ):
                 raise PermissionDenied
@@ -638,20 +638,20 @@ class ComplianceFeeSuccessView(TemplateView):
             invoice_ref = fee_inv.invoice_reference
 
         user = request.user
-        try:
-            try:
-                user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
-            except:
-                user_orgs = []
-            if not (
-                is_internal(self.request)
-                or compliance.proposal.org_applicant in user_orgs
-                or compliance.proposal.submitter == user
-                or self.valid_token_payment_session(request, invoice_ref)
-            ):
-                raise PermissionDenied
-        except:
-            raise
+
+        user_org_ids = (
+            user.commercialoperator_organisations.values_list("id", flat=True)
+            if user.is_authenticated
+            else []
+        )
+
+        if not (
+            is_internal(request)
+            or compliance.proposal.org_applicant_id in user_org_ids
+            or (user.is_authenticated and compliance.proposal.submitter == user)
+            or self.valid_token_payment_session(request, invoice_ref)
+        ):
+            raise PermissionDenied
 
         try:
             inv = Invoice.objects.get(reference=invoice_ref)
@@ -757,20 +757,20 @@ class FilmingFeeSuccessView(TemplateView):
             invoice_ref = fee_inv.invoice_reference
 
         user = request.user
-        try:
-            try:
-                user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
-            except:
-                user_orgs = []
-            if not (
-                is_internal(self.request)
-                or proposal.org_applicant in user_orgs
-                or proposal.submitter == user
-                or self.valid_token_payment_session(request, invoice_ref)
-            ):
-                raise PermissionDenied
-        except:
-            raise
+
+        user_org_ids = (
+            user.commercialoperator_organisations.values_list("id", flat=True)
+            if user.is_authenticated
+            else []
+        )
+
+        if not (
+            is_internal(request)
+            or proposal.org_applicant_id in user_org_ids
+            or (user.is_authenticated and proposal.submitter == user)
+            or self.valid_token_payment_session(request, invoice_ref)
+        ):
+            raise PermissionDenied
 
         applicant = proposal.applicant_obj
         try:
@@ -1063,20 +1063,20 @@ class BookingSuccessView(TemplateView):
                 logger.warning("Latest booking record and booking in session do not match")
 
         user = request.user
-        try:
-            try:
-                user_orgs = [org.id for org in user.commercialoperator_organisations.all()]
-            except:
-                user_orgs = []
-            if not (
-                is_internal(self.request)
-                or proposal.org_applicant in user_orgs
-                or proposal.submitter == user
-                or self.valid_token_payment_session(request, invoice_ref)
-            ):
-                raise PermissionDenied
-        except:
-            raise
+
+        user_orgs = (
+            user.commercialoperator_organisations.values_list("id", flat=True)
+            if user.is_authenticated
+            else []
+        )
+
+        if not (
+            is_internal(request)
+            or proposal.org_applicant_id in user_orgs
+            or (user.is_authenticated and proposal.submitter == user)
+            or self.valid_token_payment_session(request, invoice_ref)
+        ):
+            raise PermissionDenied
 
         applicant = proposal.applicant_obj
         try:
